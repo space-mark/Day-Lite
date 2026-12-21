@@ -1,15 +1,10 @@
-const CACHE_NAME = 'day-lite-v34';
+const CACHE_NAME = 'day-lite-v35';
 const SHELL_ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './lunar.js',
-  './app.js',
-  './manifest.json',
-  './icon.svg',
-  './apple-touch-icon.png',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './icon.svg',
+  './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,14 +26,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res && res.status === 200 && event.request.url.startsWith(self.location.origin)) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(event.request))
+    fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request))
   );
 });

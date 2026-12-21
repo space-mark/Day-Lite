@@ -1890,6 +1890,24 @@ Script.complete();`;
       showToast('已清除壁纸');
     });
 
+    const forceBtn = $('btnForceUpdate');
+    if (forceBtn) {
+      forceBtn.addEventListener('click', async () => {
+        showToast('正在清除缓存并拉取最新版…');
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister()));
+          }
+        } catch (_) {}
+        location.replace(location.pathname + '?v=' + Date.now());
+      });
+    }
+
     document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
     document.querySelectorAll('.modal-backdrop').forEach((b) => b.addEventListener('click', (e) => { if (e.target === b) closeModal(b.id); }));

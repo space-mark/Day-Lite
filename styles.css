@@ -221,11 +221,16 @@ body.has-wallpaper[data-app-theme="aurora"] {
 
 html, body {
   height: 100%;
-  background: var(--status-bg, var(--bg));
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  background: var(--bg-grad);
+  background-color: var(--status-bg, var(--bg));
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--zh-font);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .bg-layer {
@@ -2589,6 +2594,22 @@ body.has-wallpaper[data-app-theme="aurora"] #listCount {
 
 .widget-code-fold textarea {
   margin-top: 6px;
+}
+
+.version-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.version-bar button {
+  color: var(--future-fg);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .toast {
