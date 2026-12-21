@@ -1,4 +1,4 @@
-const CACHE_NAME = 'day-lite-v32';
+const CACHE_NAME = 'day-lite-v33';
 const SHELL_ASSETS = [
   './',
   './index.html',
