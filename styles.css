@@ -8,6 +8,7 @@
   /* Default: Paper */
   --bg: #F6F6F8;
   --status-bg: #F6F6F8;
+  --bottom-bg: #F6F6F8;
   --brand-mark-ink: #FFFFFF;
   --bg-grad: #F6F6F8;
   --surface: rgba(255, 255, 255, 0.88);
@@ -65,6 +66,7 @@ body[data-zh-font="kuaile"] {
 body[data-app-theme="dark"] {
   --bg: #0D0D10;
   --status-bg: #0D0D10;
+  --bottom-bg: #0D0D10;
   --brand-mark-ink: #0D0D10;
   --bg-grad: radial-gradient(circle at 20% 0%, #1F222D 0%, #0D0D10 56%);
   --surface: rgba(28, 28, 33, 0.8);
@@ -90,6 +92,7 @@ body[data-app-theme="dark"] {
 body[data-app-theme="sunset"] {
   --bg: #F6A23C;
   --status-bg: #FAF8D8;
+  --bottom-bg: #C14E08;
   --bg-grad: linear-gradient(180deg, #FAF8D8 0%, #FDE08D 26%, #F69A28 58%, #C14E08 100%);
   --surface: rgba(255, 249, 236, 0.72);
   --surface-solid: #FFF8EC;
@@ -114,6 +117,7 @@ body[data-app-theme="sunset"] {
 body[data-app-theme="ocean"] {
   --bg: #CBE3FA;
   --status-bg: #F0F7FF;
+  --bottom-bg: #9EC9F7;
   --bg-grad: linear-gradient(180deg, #F0F7FF 0%, #CFE5FC 42%, #9EC9F7 100%);
   --surface: rgba(255, 255, 255, 0.68);
   --surface-solid: #F7FBFF;
@@ -138,6 +142,7 @@ body[data-app-theme="ocean"] {
 body[data-app-theme="sage"] {
   --bg: #DCE9E2;
   --status-bg: #F4F9F5;
+  --bottom-bg: #C2DCCB;
   --bg-grad: linear-gradient(180deg, #F4F9F5 0%, #DCEBE1 50%, #C2DCCB 100%);
   --surface: rgba(255, 255, 255, 0.72);
   --surface-solid: #F7FBF8;
@@ -162,6 +167,7 @@ body[data-app-theme="sage"] {
 body[data-app-theme="aurora"] {
   --bg: #11132A;
   --status-bg: #141736;
+  --bottom-bg: #0D0F24;
   --brand-mark-ink: #141736;
   --bg-grad:
     radial-gradient(circle at 12% 16%, rgba(92, 225, 230, 0.34), transparent 44%),
@@ -220,24 +226,21 @@ body.has-wallpaper[data-app-theme="aurora"] {
 }
 
 html, body {
-  height: 100%;
-  min-height: 100vh;
-  min-height: -webkit-fill-available;
-  background: var(--bg-grad);
-  background-color: var(--status-bg, var(--bg));
-  background-attachment: fixed;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bottom-bg, var(--bg));
   color: var(--text);
   font-family: var(--zh-font);
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
   overscroll-behavior: none;
 }
 
 .bg-layer {
   position: fixed;
-  top: -80px;
+  top: -100px;
   right: 0;
-  bottom: -80px;
+  bottom: -100px;
   left: 0;
   z-index: 0;
   background: var(--bg-grad);
@@ -248,9 +251,9 @@ html, body {
 
 .bg-scrim {
   position: fixed;
-  top: -80px;
+  top: -100px;
   right: 0;
-  bottom: -80px;
+  bottom: -100px;
   left: 0;
   z-index: 0;
   pointer-events: none;

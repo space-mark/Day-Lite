@@ -1,4 +1,4 @@
-const CACHE_NAME = 'day-lite-v35';
+const CACHE_NAME = 'day-lite-v36';
 const SHELL_ASSETS = [
   './icon-192.png',
   './icon-512.png',

@@ -1709,6 +1709,15 @@ Script.complete();`;
     aurora: '#141736'
   };
 
+  const THEME_BOTTOM_COLORS = {
+    paper: '#F6F6F8',
+    dark: '#0D0D10',
+    sunset: '#C14E08',
+    ocean: '#9EC9F7',
+    sage: '#C2DCCB',
+    aurora: '#0D0F24'
+  };
+
   function applyAppearance(prefs) {
     const themeId = prefs.theme || 'paper';
     document.body.setAttribute('data-app-theme', themeId);
@@ -1719,8 +1728,11 @@ Script.complete();`;
     const topColor = hasWp && (themeId === 'dark' || themeId === 'aurora')
       ? '#0D0D10'
       : (THEME_TOP_COLORS[themeId] || '#F6F6F8');
-    document.documentElement.style.backgroundColor = topColor;
-    document.body.style.backgroundColor = topColor;
+    const bottomColor = hasWp
+      ? '#0D0D10'
+      : (THEME_BOTTOM_COLORS[themeId] || topColor);
+    document.documentElement.style.backgroundColor = bottomColor;
+    document.body.style.backgroundColor = bottomColor;
     const metaTheme = $('metaThemeColor');
     if (metaTheme) metaTheme.setAttribute('content', topColor);
     document.body.classList.toggle('has-wallpaper', hasWp);
