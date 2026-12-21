@@ -1,5 +1,16 @@
-const CACHE_NAME = 'day-lite-v31';
-const SHELL_ASSETS = ['./', './index.html', './styles.css', './lunar.js', './app.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'day-lite-v32';
+const SHELL_ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './lunar.js',
+  './app.js',
+  './manifest.json',
+  './icon.svg',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

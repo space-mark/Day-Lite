@@ -1692,12 +1692,29 @@ if (config.runsInWidget) {
     }
   }
 
+  const THEME_TOP_COLORS = {
+    paper: '#F6F6F8',
+    dark: '#0D0D10',
+    sunset: '#FAF8D8',
+    ocean: '#F0F7FF',
+    sage: '#F4F9F5',
+    aurora: '#141736'
+  };
+
   function applyAppearance(prefs) {
-    document.body.setAttribute('data-app-theme', prefs.theme || 'paper');
+    const themeId = prefs.theme || 'paper';
+    document.body.setAttribute('data-app-theme', themeId);
     document.body.setAttribute('data-num-font', prefs.font || 'rounded');
     document.body.setAttribute('data-zh-font', prefs.zhFont || 'sans');
     document.body.classList.toggle('grad-num', prefs.gradNum !== false);
     const hasWp = Boolean(prefs.wallpaper);
+    const topColor = hasWp && (themeId === 'dark' || themeId === 'aurora')
+      ? '#0D0D10'
+      : (THEME_TOP_COLORS[themeId] || '#F6F6F8');
+    document.documentElement.style.backgroundColor = topColor;
+    document.body.style.backgroundColor = topColor;
+    const metaTheme = $('metaThemeColor');
+    if (metaTheme) metaTheme.setAttribute('content', topColor);
     document.body.classList.toggle('has-wallpaper', hasWp);
     if (hasWp) {
       $('bgLayer').style.backgroundImage = `url('${prefs.wallpaper}')`;

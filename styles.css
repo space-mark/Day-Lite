@@ -7,6 +7,7 @@
 
   /* Default: Paper */
   --bg: #F6F6F8;
+  --status-bg: #F6F6F8;
   --brand-mark-ink: #FFFFFF;
   --bg-grad: #F6F6F8;
   --surface: rgba(255, 255, 255, 0.88);
@@ -63,6 +64,7 @@ body[data-zh-font="kuaile"] {
 /* Theme: Obsidian Dark */
 body[data-app-theme="dark"] {
   --bg: #0D0D10;
+  --status-bg: #0D0D10;
   --brand-mark-ink: #0D0D10;
   --bg-grad: radial-gradient(circle at 20% 0%, #1F222D 0%, #0D0D10 56%);
   --surface: rgba(28, 28, 33, 0.8);
@@ -87,6 +89,7 @@ body[data-app-theme="dark"] {
 /* Theme: Sunset Circuit (inspired by user's lockscreen!) */
 body[data-app-theme="sunset"] {
   --bg: #F6A23C;
+  --status-bg: #FAF8D8;
   --bg-grad: linear-gradient(180deg, #FAF8D8 0%, #FDE08D 26%, #F69A28 58%, #C14E08 100%);
   --surface: rgba(255, 249, 236, 0.72);
   --surface-solid: #FFF8EC;
@@ -110,6 +113,7 @@ body[data-app-theme="sunset"] {
 /* Theme: Ocean Sky */
 body[data-app-theme="ocean"] {
   --bg: #CBE3FA;
+  --status-bg: #F0F7FF;
   --bg-grad: linear-gradient(180deg, #F0F7FF 0%, #CFE5FC 42%, #9EC9F7 100%);
   --surface: rgba(255, 255, 255, 0.68);
   --surface-solid: #F7FBFF;
@@ -133,6 +137,7 @@ body[data-app-theme="ocean"] {
 /* Theme: Sage Morning */
 body[data-app-theme="sage"] {
   --bg: #DCE9E2;
+  --status-bg: #F4F9F5;
   --bg-grad: linear-gradient(180deg, #F4F9F5 0%, #DCEBE1 50%, #C2DCCB 100%);
   --surface: rgba(255, 255, 255, 0.72);
   --surface-solid: #F7FBF8;
@@ -156,6 +161,7 @@ body[data-app-theme="sage"] {
 /* Theme: Aurora Dusk */
 body[data-app-theme="aurora"] {
   --bg: #11132A;
+  --status-bg: #141736;
   --brand-mark-ink: #141736;
   --bg-grad:
     radial-gradient(circle at 12% 16%, rgba(92, 225, 230, 0.34), transparent 44%),
@@ -215,7 +221,7 @@ body.has-wallpaper[data-app-theme="aurora"] {
 
 html, body {
   height: 100%;
-  background: var(--bg);
+  background: var(--status-bg, var(--bg));
   color: var(--text);
   font-family: var(--zh-font);
   -webkit-font-smoothing: antialiased;
@@ -268,16 +274,17 @@ button {
   width: 100%;
   max-width: 480px;
   height: 100%;
+  height: 100dvh;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
 }
 
-/* Header */
+/* Header (safe-area aware for iPhone notch / Dynamic Island) */
 .header {
-  height: 54px;
+  height: calc(54px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left));
   flex-shrink: 0;
-  padding: 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
