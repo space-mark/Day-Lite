@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="day lite" />
+  <meta name="theme-color" content="#F6F6F8" />
+  <title>day lite</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Noto+Serif+SC:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=31" />
+</head>
+<body data-app-theme="paper" data-num-font="rounded" data-zh-font="sans">
+  <!-- Ambient Background Layer (themes & custom wallpaper) -->
+  <div class="bg-layer" id="bgLayer" aria-hidden="true"></div>
+  <div class="bg-scrim" id="bgScrim" aria-hidden="true"></div>
+
+  <div class="app">
+    <!-- Minimal Header -->
+    <header class="header">
+      <div class="header-left">
+        <h1 class="app-title brand-lockup" id="navTitle" aria-label="day lite">
+          <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect width="40" height="40" rx="11" fill="currentColor"/>
+            <circle cx="17" cy="23" r="6.8" stroke="var(--brand-mark-ink, #FFFFFF)" stroke-width="4"/>
+            <rect x="22" y="9" width="4" height="21" rx="2" fill="var(--brand-mark-ink, #FFFFFF)"/>
+            <circle cx="30.5" cy="11.5" r="2.8" fill="#0A6CFF"/>
+          </svg>
+          <span class="brand-word"><strong>day</strong><em>lite</em></span>
+        </h1>
+        <button class="cat-trigger" id="btnMenu" title="筛选分类">
+          <span id="activeCatLabel">全部</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="header-right">
+        <button class="circle-btn ghost" id="btnAppearance" title="主题与壁纸" aria-label="主题与壁纸">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 0 0 0 20c1.66 0 2.5-1.1 2.5-2.2 0-.6-.25-1.1-.6-1.5-.35-.4-.6-.9-.6-1.5 0-1.2 1-2.1 2.2-2.1H18a4 4 0 0 0 4-4c0-4.9-4.5-8.7-10-8.7z"></path>
+            <circle cx="7.5" cy="11.5" r="1"></circle>
+            <circle cx="10.5" cy="7.5" r="1"></circle>
+            <circle cx="15" cy="8" r="1"></circle>
+          </svg>
+        </button>
+        <button class="circle-btn ghost" id="btnNavPoster" title="更换首页背景" aria-label="更换首页背景">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <path d="m21 15-5-5L5 21"></path>
+          </svg>
+        </button>
+        <input type="file" id="homeBgQuickFile" accept="image/*" hidden />
+        <button class="circle-btn primary" id="btnAdd" title="新建" aria-label="新建">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Category Popover Strip -->
+    <div class="cat-strip" id="catDrawer">
+      <div class="cat-strip-inner" id="categoryBar"></div>
+    </div>
+
+    <!-- Scrollable Content -->
+    <div class="scroll-body">
+      <!-- Home View -->
+      <main id="viewHome" class="view-pane">
+        <section class="hero" id="heroSection" hidden></section>
+
+        <div class="section-meta" id="listHeader">
+          <span id="listCount">0 个日子</span>
+        </div>
+
+        <section class="event-list" id="eventsList"></section>
+
+        <div class="empty" id="emptyState" hidden>
+          <p>这里还是空的</p>
+          <button class="pill-action" id="btnEmptyAdd">添加第一个日子</button>
+        </div>
+      </main>
+
+      <!-- Progress View -->
+      <main id="viewProgress" class="view-pane" hidden>
+        <div class="page-sub" id="todaySubtitle">载入中…</div>
+        <div class="progress-group" id="progressStrip"></div>
+        <div class="section-meta spaced">
+          <span>事件进度</span>
+        </div>
+        <div class="progress-group" id="eventProgressList"></div>
+      </main>
+    </div>
+
+    <!-- Clean 4-Tab Bar -->
+    <nav class="tabbar" aria-label="主导航">
+      <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+      <button class="tab active" data-tab="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="3.5"></rect>
+          <path d="M8 2.5v3M16 2.5v3M3 9.5h18"></path>
+        </svg>
+        <span>倒数</span>
+      </button>
+      <button class="tab" data-tab="progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 17h16M4 12h11M4 7h6"></path>
+        </svg>
+        <span>进度</span>
+      </button>
+      <button class="tab" data-tab="widget">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7.5" height="7.5" rx="2"></rect>
+          <rect x="13.5" y="3" width="7.5" height="7.5" rx="2"></rect>
+          <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"></rect>
+          <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"></rect>
+        </svg>
+        <span>小组件</span>
+      </button>
+      <button class="tab" data-tab="share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        <span>分享</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Appearance / Theme & Wallpaper Sheet -->
+  <div class="modal-backdrop" id="appearanceModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h2>主题与壁纸</h2>
+        <button class="close-btn" data-close="appearanceModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="field">
+          <span>氛围主题</span>
+          <div class="app-theme-grid" id="appThemeGrid"></div>
+        </div>
+
+        <div class="field">
+          <span>数字字体（置顶与列表）</span>
+          <div class="font-seg" id="fontSeg">
+            <button type="button" data-font="rounded" class="active">
+              <strong class="sample-rounded">14:15</strong>
+              <span>锁屏圆体</span>
+            </button>
+            <button type="button" data-font="sans">
+              <strong class="sample-sans">14:15</strong>
+              <span>现代黑体</span>
+            </button>
+            <button type="button" data-font="serif">
+              <strong class="sample-serif">14:15</strong>
+              <span>优雅衬线</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>中文字体（全局文字与海报）</span>
+          <div class="font-seg zh-grid" id="zhFontSeg">
+            <button type="button" data-zh-font="sans" class="active">
+              <strong class="zh-sample-sans">时光</strong>
+              <span>系统黑体</span>
+            </button>
+            <button type="button" data-zh-font="serif">
+              <strong class="zh-sample-serif">时光</strong>
+              <span>思源宋体</span>
+            </button>
+            <button type="button" data-zh-font="wenkai">
+              <strong class="zh-sample-wenkai">时光</strong>
+              <span>文楷手账</span>
+            </button>
+            <button type="button" data-zh-font="xiaowei">
+              <strong class="zh-sample-xiaowei">时光</strong>
+              <span>站酷小薇</span>
+            </button>
+            <button type="button" data-zh-font="calligraphy">
+              <strong class="zh-sample-calligraphy">时光</strong>
+              <span>楷书墨韵</span>
+            </button>
+            <button type="button" data-zh-font="kuaile">
+              <strong class="zh-sample-kuaile">时光</strong>
+              <span>圆润手写</span>
+            </button>
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <span>置顶数字锁屏半透渐变质感</span>
+          <input type="checkbox" id="toggleGradNum" checked />
+        </label>
+
+        <div class="divider"></div>
+
+        <label class="switch-row">
+          <span>首页与列表显示日期</span>
+          <input type="checkbox" id="toggleHomeShowDate" checked />
+        </label>
+
+        <label class="switch-row">
+          <span>显示周几</span>
+          <input type="checkbox" id="toggleHomeShowWeekday" />
+        </label>
+
+        <div class="field">
+          <span>首页置顶日期位置</span>
+          <div class="pos-seg four" id="heroDatePosSeg">
+            <button type="button" data-hpos="top" class="active">左上角</button>
+            <button type="button" data-hpos="topright">右上角</button>
+            <button type="button" data-hpos="under">标题下</button>
+            <button type="button" data-hpos="bottom">底部</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <span>自定义全局壁纸</span>
+          <div class="bg-upload-row">
+            <label class="btn-soft file-btn">
+              上传壁纸图片
+              <input type="file" id="appWallpaperFile" accept="image/*" hidden />
+            </label>
+            <button type="button" class="btn-text-danger" id="btnClearWallpaper" hidden>清除壁纸</button>
+          </div>
+          <small class="hint">建议上传竖屏壁纸（如你的锁屏图），上传后卡片会自动呈现磨砂玻璃质感。</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event Poster Detail Modal (opens when clicking any day) -->
+  <div class="modal-backdrop detail-backdrop" id="detailModal" hidden>
+    <div class="detail-wrap" role="dialog" aria-modal="true" aria-label="日子详情">
+      <button class="detail-close" data-close="detailModal" aria-label="关闭">✕</button>
+      <div class="detail-card style-minimal" id="detailCard"></div>
+
+      <!-- Compact Live Poster Customizer (slides open on tap) -->
+      <div class="poster-studio" id="posterStudio">
+        <div class="poster-studio-inner">
+          <div class="studio-tabs" id="studioTabs">
+            <button type="button" data-stab="layout" class="active">版式</button>
+            <button type="button" data-stab="bg">背景</button>
+            <button type="button" data-stab="font">字体</button>
+          </div>
+
+          <!-- Tab 1: Layout -->
+          <div class="studio-pane" data-spane="layout">
+            <div class="studio-row">
+              <span class="studio-label">版式</span>
+              <div class="studio-chips" id="posterStyleChips">
+                <button type="button" data-pstyle="minimal">杂志</button>
+                <button type="button" data-pstyle="ticket">票根</button>
+                <button type="button" data-pstyle="polaroid">拍立得</button>
+                <button type="button" data-pstyle="lockscreen">锁屏</button>
+              </div>
+            </div>
+            <div class="studio-row">
+              <span class="studio-label">寄语</span>
+              <input type="text" class="studio-input" id="posterQuoteInput" maxlength="28" placeholder="写一句给这一天的话（可选）" />
+            </div>
+            <div class="studio-row bottom">
+              <span class="studio-label">显示</span>
+              <div class="studio-toggles">
+                <button type="button" class="mini-toggle active" id="togShowDate">日期</button>
+                <button type="button" class="mini-toggle" id="togShowWeekday">周几</button>
+                <button type="button" class="mini-toggle active" id="togShowProg">进度</button>
+                <button type="button" class="mini-toggle active" id="togShowBrand">角标</button>
+              </div>
+            </div>
+            <div class="studio-row" id="posterDatePosRow">
+              <span class="studio-label">位置</span>
+              <div class="studio-chips" id="posterDatePosChips">
+                <button type="button" data-pdpos="top">左上角</button>
+                <button type="button" data-pdpos="topright">右上角</button>
+                <button type="button" data-pdpos="under">标题下</button>
+                <button type="button" data-pdpos="bottom">底部</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Background -->
+          <div class="studio-pane" data-spane="bg" hidden>
+            <div class="studio-row">
+              <span class="studio-label">预设</span>
+              <div class="studio-swatches" id="posterPaletteSwatches"></div>
+            </div>
+            <div class="studio-row">
+              <span class="studio-label">调色</span>
+              <div class="studio-color-pickers">
+                <label class="color-chip">
+                  <input type="color" id="posterColorA" value="#18181B" />
+                  <span>起色</span>
+                </label>
+                <label class="color-chip">
+                  <input type="color" id="posterColorB" value="#2B2B31" />
+                  <span>止色</span>
+                </label>
+                <button type="button" class="mini-toggle" id="btnPosterUseCustomColor">应用</button>
+              </div>
+            </div>
+            <div class="studio-row">
+              <span class="studio-label">文字</span>
+              <div class="studio-chips three" id="posterInkChips">
+                <button type="button" data-pink="auto">自动</button>
+                <button type="button" data-pink="dark">深色</button>
+                <button type="button" data-pink="light">白色</button>
+              </div>
+            </div>
+            <div class="studio-row bottom">
+              <span class="studio-label">图片</span>
+              <div class="studio-bg-row">
+                <label class="mini-toggle file-btn">
+                  上传背景图
+                  <input type="file" id="posterBgFile" accept="image/*" hidden />
+                </label>
+                <button type="button" class="mini-toggle" id="btnPosterRecrop" hidden>调整</button>
+                <button type="button" class="mini-toggle danger" id="btnPosterClearBg" hidden>去图</button>
+                <div class="studio-dim-wrap" id="posterDimWrap" hidden>
+                  <span>暗度</span>
+                  <input type="range" id="posterDimRange" min="0" max="80" step="5" value="40" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Fonts -->
+          <div class="studio-pane" data-spane="font" hidden>
+            <div class="studio-row">
+              <span class="studio-label">数字</span>
+              <div class="studio-chips" id="posterNumFontChips">
+                <button type="button" data-pnumfont="global">全局</button>
+                <button type="button" data-pnumfont="rounded">圆体</button>
+                <button type="button" data-pnumfont="sans">黑体</button>
+                <button type="button" data-pnumfont="serif">衬线</button>
+              </div>
+            </div>
+            <div class="studio-row align-top">
+              <span class="studio-label" style="padding-top:5px">中文</span>
+              <div class="studio-chips wrap" id="posterZhFontChips">
+                <button type="button" data-pzhfont="global">全局</button>
+                <button type="button" data-pzhfont="sans">黑体</button>
+                <button type="button" data-pzhfont="serif">宋体</button>
+                <button type="button" data-pzhfont="wenkai">文楷</button>
+                <button type="button" data-pzhfont="xiaowei">小薇</button>
+                <button type="button" data-pzhfont="calligraphy">楷书</button>
+                <button type="button" data-pzhfont="kuaile">圆润</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-actions">
+        <button type="button" class="detail-btn solid" id="btnDetailSaveImg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>存为图片</span>
+        </button>
+        <button type="button" class="detail-btn soft" id="btnDetailCustomize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path>
+          </svg>
+          <span>自定义</span>
+        </button>
+        <button type="button" class="detail-btn soft" id="btnDetailEdit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>修改</span>
+        </button>
+        <button type="button" class="detail-btn icon" id="btnDetailShare" title="复制分享链接" aria-label="复制分享链接">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Sheet -->
+  <div class="modal-backdrop" id="eventModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h2 id="eventModalTitle">新建日子</h2>
+        <button class="close-btn" data-close="eventModal" aria-label="关闭">✕</button>
+      </div>
+      <form id="eventForm" class="sheet-body">
+        <input type="hidden" id="eventId" />
+
+        <label class="field">
+          <span>标题</span>
+          <input type="text" id="eventTitle" maxlength="30" placeholder="例如：毕业、读研、妈妈生日" required />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label-row">
+              <span>分类</span>
+              <button type="button" class="inline-link-btn" id="btnManageCatInline">管理</button>
+            </span>
+            <select id="eventCategory"></select>
+          </label>
+          <label class="field">
+            <span>历法</span>
+            <select id="eventCalendarType">
+              <option value="solar">公历</option>
+              <option value="lunar">农历</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="solarDateWrap" class="field">
+          <span>日期（公历）</span>
+          <input type="date" id="eventSolarDate" />
+          <small class="hint" id="solarToLunarPreview"></small>
+        </div>
+
+        <div id="lunarDateWrap" class="field-row three" hidden>
+          <label class="field">
+            <span>农历月</span>
+            <select id="eventLunarMonth"></select>
+          </label>
+          <label class="field">
+            <span>农历日</span>
+            <select id="eventLunarDay"></select>
+          </label>
+          <label class="field">
+            <span>参考年</span>
+            <input type="number" id="eventLunarYear" min="1900" max="2100" />
+          </label>
+        </div>
+        <small class="hint" id="lunarToSolarPreview" hidden></small>
+
+        <div class="field-row">
+          <label class="field">
+            <span>重复</span>
+            <select id="eventRepeat">
+              <option value="none">不重复</option>
+              <option value="yearly">每年</option>
+              <option value="monthly">每月</option>
+              <option value="weekly">每周</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>计数方式</span>
+            <select id="eventMode">
+              <option value="auto">自动</option>
+              <option value="countdown">倒数（还有）</option>
+              <option value="countup">正数（已过）</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>起始日期（可选，用于显示进度条）</span>
+          <input type="date" id="eventStartDate" />
+        </label>
+
+        <div class="field">
+          <span>海报色调</span>
+          <div class="theme-picker" id="themePicker"></div>
+        </div>
+
+        <div class="field">
+          <span>卡片背景图（可选）</span>
+          <div class="bg-upload-row">
+            <label class="btn-soft file-btn">
+              选择图片
+              <input type="file" id="eventBgFile" accept="image/*" hidden />
+            </label>
+            <button type="button" class="btn-text-danger" id="btnClearBg" hidden>移除</button>
+          </div>
+          <div class="bg-preview" id="bgPreview" hidden></div>
+        </div>
+
+        <div class="field">
+          <span>中文字体（全局文字与海报）</span>
+          <div class="font-seg zh-grid" id="zhFontSeg">
+            <button type="button" data-zh-font="sans" class="active">
+              <strong class="zh-sample-sans">时光</strong>
+              <span>系统黑体</span>
+            </button>
+            <button type="button" data-zh-font="serif">
+              <strong class="zh-sample-serif">时光</strong>
+              <span>思源宋体</span>
+            </button>
+            <button type="button" data-zh-font="wenkai">
+              <strong class="zh-sample-wenkai">时光</strong>
+              <span>文楷手账</span>
+            </button>
+            <button type="button" data-zh-font="xiaowei">
+              <strong class="zh-sample-xiaowei">时光</strong>
+              <span>站酷小薇</span>
+            </button>
+            <button type="button" data-zh-font="calligraphy">
+              <strong class="zh-sample-calligraphy">时光</strong>
+              <span>楷书墨韵</span>
+            </button>
+            <button type="button" data-zh-font="kuaile">
+              <strong class="zh-sample-kuaile">时光</strong>
+              <span>圆润手写</span>
+            </button>
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <span>置顶到首页顶部</span>
+          <input type="checkbox" id="eventPinned" />
+        </label>
+
+        <div class="sheet-footer">
+          <button type="button" class="btn-text-danger" id="btnDeleteEvent" hidden>删除</button>
+          <div class="footer-right">
+            <button type="button" class="btn-soft" id="btnEditPoster" hidden>海报</button>
+            <button type="button" class="btn-soft" id="btnEditShare" hidden>分享</button>
+            <button type="submit" class="btn-solid">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Poster Sheet -->
+  <div class="modal-backdrop" id="posterModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h2>分享海报</h2>
+        <button class="close-btn" data-close="posterModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="poster-body">
+        <canvas id="posterCanvas" width="900" height="1200"></canvas>
+        <div class="poster-actions">
+          <button class="btn-solid" id="btnDownloadPoster">保存海报</button>
+          <button class="btn-soft" id="btnCopyCardLink">复制分享链接</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Sheet -->
+  <div class="modal-backdrop" id="shareModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h2>分享与备份</h2>
+        <button class="close-btn" data-close="shareModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="desc">数据直接编码进链接，零服务器发给朋友即可一键导入。</p>
+        <textarea id="shareLinkOutput" readonly rows="3"></textarea>
+        <button class="btn-solid full" id="btnCopyAllLink">复制全部倒数日链接</button>
+        <div class="divider"></div>
+        <div class="btn-pair">
+          <button class="btn-soft" id="btnExportJson">导出备份</button>
+          <label class="btn-soft file-btn">
+            导入备份
+            <input type="file" id="importJsonFile" accept="application/json" hidden />
+          </label>
+        </div>
+        <button class="btn-text-muted" id="btnResetDemo">恢复示例数据</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scriptable Widget Sheet -->
+  <div class="modal-backdrop" id="widgetModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h2>iOS 桌面小组件</h2>
+        <button class="close-btn" data-close="widgetModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="sheet-body">
+        <!-- Live iOS Home Screen Widget Preview -->
+        <div class="widget-stage" id="widgetStage">
+          <div class="widget-mock-row" id="widgetMockRow">
+            <div class="widget-preview" id="widgetPreview"></div>
+            <div class="widget-fake-icons" id="widgetFakeIcons" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <div class="widget-stage-label">iPhone 桌面实时预览</div>
+        </div>
+
+        <div class="widget-opts">
+          <div class="pos-seg two" id="widgetSizeSeg">
+            <button type="button" data-wsize="small" class="active">小号 2×2</button>
+            <button type="button" data-wsize="medium">中号 4×2</button>
+          </div>
+          <div class="pos-seg four" id="widgetStyleSeg">
+            <button type="button" data-wstyle="light" class="active">极简白</button>
+            <button type="button" data-wstyle="dark">深空黑</button>
+            <button type="button" data-wstyle="gradient">主题色</button>
+            <button type="button" data-wstyle="custom">自定义</button>
+          </div>
+          <div class="widget-custom-box" id="widgetCustomBox" hidden>
+            <div class="w-cust-row">
+              <span class="w-cust-label">颜色</span>
+              <label class="w-color-chip">
+                <input type="color" id="widgetColorA" value="#1E293B" />
+                <span>起色</span>
+              </label>
+              <label class="w-color-chip">
+                <input type="color" id="widgetColorB" value="#3B82F6" />
+                <span>止色</span>
+              </label>
+              <button type="button" class="w-mini-btn" id="btnWidgetUseEventBg">同海报</button>
+            </div>
+            <div class="w-cust-row">
+              <span class="w-cust-label">图片</span>
+              <label class="w-mini-btn file-btn">
+                上传裁剪
+                <input type="file" id="widgetBgFile" accept="image/*" hidden />
+              </label>
+              <button type="button" class="w-mini-btn danger" id="btnWidgetClearBg" hidden>去图</button>
+              <div class="w-dim-wrap" id="widgetDimWrap" hidden>
+                <span>暗度</span>
+                <input type="range" id="widgetDimRange" min="0" max="80" step="5" value="35" />
+              </div>
+            </div>
+            <div class="w-cust-row">
+              <span class="w-cust-label">文字</span>
+              <div class="pos-seg three-mini" id="widgetInkSeg">
+                <button type="button" data-wink="light" class="active">白色</button>
+                <button type="button" data-wink="dark">深色</button>
+                <button type="button" data-wink="auto">自动</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>展示事件</span>
+          <select id="widgetEventSelect"></select>
+        </label>
+
+        <button class="btn-solid full" id="btnCopyWidgetCode">复制 Scriptable 小组件代码</button>
+
+        <div class="steps-box">
+          1. App Store 免费下载 <strong>Scriptable</strong><br />
+          2. 点上方复制代码 → Scriptable 点 <code>+</code> 粘贴保存<br />
+          3. <strong>修改方式</strong>：在 Scriptable 里运行脚本即可弹出「预览 / 从相册换背景图 / 清除背景图」菜单；长按桌面小组件 → 编辑 → 在 <code>Parameter</code> 填入 <code>标题|YYYY-MM-DD</code> 可免改代码换内容
+        </div>
+
+        <details class="widget-code-fold">
+          <summary>查看生成的 JS 代码</summary>
+          <textarea id="widgetCodeOutput" class="code-area" readonly rows="8"></textarea>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Manager Sheet -->
+  <div class="modal-backdrop" id="catModal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-header">
+        <h2>管理分类</h2>
+        <button class="close-btn" data-close="catModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="sheet-body">
+        <form id="catAddForm" class="cat-add-row">
+          <input type="text" id="newCatInput" maxlength="10" placeholder="输入新分类，如：旅行、健身、发薪" required />
+          <button type="submit" class="btn-solid">添加</button>
+        </form>
+        <div class="cat-manage-list" id="catManageList"></div>
+        <small class="hint">重命名或删除分类时，原本属于它的日子会自动同步或移入其他分类，不会丢失。</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Poster Image Cropper Modal -->
+  <div class="modal-backdrop crop-backdrop" id="cropModal" hidden>
+    <div class="crop-sheet" role="dialog" aria-modal="true" aria-label="裁剪海报背景">
+      <div class="crop-header">
+        <div>
+          <h2>调整背景位置与裁剪</h2>
+          <p class="crop-sub">拖动图片移动位置，缩放调整大小</p>
+        </div>
+        <div class="crop-ratio-chips" id="cropRatioChips">
+          <button type="button" data-ratio="0.75" class="active">3:4</button>
+          <button type="button" data-ratio="0.86">拍立得</button>
+        </div>
+      </div>
+
+      <div class="crop-stage-wrap">
+        <div class="crop-stage" id="cropStage">
+          <img id="cropImg" alt="裁剪预览" draggable="false" />
+          <div class="crop-grid" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="crop-controls">
+        <span class="crop-zoom-label">缩放</span>
+        <input type="range" id="cropZoomRange" min="1" max="3" step="0.01" value="1" />
+        <button type="button" class="crop-reset-btn" id="btnCropReset">重置</button>
+      </div>
+
+      <div class="crop-footer">
+        <button type="button" class="detail-btn soft" id="btnCropCancel">取消</button>
+        <button type="button" class="detail-btn solid" id="btnCropConfirm">完成裁剪</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./lunar.js?v=31"></script>
+  <script src="./app.js?v=31"></script>
+</body>
+</html>
