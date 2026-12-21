@@ -592,13 +592,52 @@
     return `${location.origin}${location.pathname}#share=${encodeShareData(compact)}`;
   }
 
-  async function copyText(text, msg) {
-    try { await navigator.clipboard.writeText(text); }
-    catch (_) {
+  function fallbackCopyIOS(text) {
+    try {
       const ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.fontSize = '16px';
+      document.body.appendChild(ta);
+      ta.contentEditable = 'true';
+      ta.readOnly = false;
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return Boolean(ok);
+    } catch (_) {
+      return false;
     }
-    showToast(msg);
+  }
+
+  function copyText(text, msg, onFail) {
+    // 1) Try synchronous iOS-safe execCommand FIRST inside the user gesture for maximum Safari reliability
+    const syncOk = fallbackCopyIOS(text);
+    if (syncOk) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(msg);
+      return;
+    }
+    // 2) Try async Clipboard API directly inside gesture
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(msg),
+        () => {
+          if (onFail) onFail();
+          else showToast('自动复制被拦截，请手动长按拷贝');
+        }
+      );
+      return;
+    }
+    if (onFail) onFail();
+    else showToast('自动复制被拦截，请手动长按拷贝');
   }
 
   function checkIncomingShare() {
@@ -2326,17 +2365,25 @@ Script.complete();`;
     $('btnResetDemo').addEventListener('click', () => {
       if (confirm('恢复示例数据会覆盖当前列表，确定吗？')) { state.events = getDefaultEvents(); ensureEventCategoriesPresent(); saveEvents(); renderCategories(); renderHome(); closeModal('shareModal'); showToast('已恢复示例'); }
     });
-    $('btnCopyWidgetCode').addEventListener('click', async () => {
+    $('btnCopyWidgetCode').addEventListener('click', () => {
       const ev = state.events.find((x) => x.id === $('widgetEventSelect').value) || state.events[0];
       if (!ev) return;
-      let b64 = '';
-      if (widgetPrefs.style === 'custom' && widgetPrefs.bgImage) {
-        b64 = await compressDataUrlForWidget(widgetPrefs.bgImage, widgetPrefs.size);
-        widgetBgBase64Cache = b64;
-      }
-      const code = generateScriptableCode(ev, b64);
+      const hasEmbeddedBg = widgetPrefs.style === 'custom' && Boolean(widgetPrefs.bgImage) && Boolean(widgetBgBase64Cache);
+      const code = generateScriptableCode(ev, hasEmbeddedBg ? widgetBgBase64Cache : '');
       $('widgetCodeOutput').value = code;
-      copyText(code, b64 ? '已复制（已内嵌背景图），贴进 Scriptable 直接运行即可' : '代码已复制，贴进 Scriptable 直接运行即可');
+      copyText(
+        code,
+        hasEmbeddedBg ? '已复制（含背景图），贴进 Scriptable 运行即可' : '代码已复制，贴进 Scriptable 运行即可',
+        () => {
+          const fold = document.querySelector('.widget-code-fold');
+          if (fold) fold.open = true;
+          const out = $('widgetCodeOutput');
+          out.focus();
+          out.select();
+          out.setSelectionRange(0, out.value.length);
+          showToast('已全选代码，请长按选择「拷贝」');
+        }
+      );
     });
   }
 
