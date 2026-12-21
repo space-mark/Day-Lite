@@ -1720,27 +1720,37 @@ Script.complete();`;
 
   function applyAppearance(prefs) {
     const themeId = prefs.theme || 'paper';
+    // Apply theme attribute to BOTH <html> and <body> so the root canvas paints seamlessly behind iOS safe areas
+    document.documentElement.setAttribute('data-app-theme', themeId);
     document.body.setAttribute('data-app-theme', themeId);
     document.body.setAttribute('data-num-font', prefs.font || 'rounded');
     document.body.setAttribute('data-zh-font', prefs.zhFont || 'sans');
     document.body.classList.toggle('grad-num', prefs.gradNum !== false);
     const hasWp = Boolean(prefs.wallpaper);
-    const topColor = hasWp && (themeId === 'dark' || themeId === 'aurora')
+    const isDarkTheme = themeId === 'dark' || themeId === 'aurora';
+    const topColor = hasWp && isDarkTheme
       ? '#0D0D10'
       : (THEME_TOP_COLORS[themeId] || '#F6F6F8');
     const bottomColor = hasWp
       ? '#0D0D10'
       : (THEME_BOTTOM_COLORS[themeId] || topColor);
+    document.documentElement.classList.toggle('has-wallpaper', hasWp);
+    document.body.classList.toggle('has-wallpaper', hasWp);
     document.documentElement.style.backgroundColor = bottomColor;
-    document.body.style.backgroundColor = bottomColor;
     const metaTheme = $('metaThemeColor');
     if (metaTheme) metaTheme.setAttribute('content', topColor);
-    document.body.classList.toggle('has-wallpaper', hasWp);
     if (hasWp) {
-      $('bgLayer').style.backgroundImage = `url('${prefs.wallpaper}')`;
+      const scrim = isDarkTheme
+        ? 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.38) 100%)'
+        : 'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.08) 50%, rgba(0,0,0,0.18) 100%)';
+      document.documentElement.style.backgroundImage = `${scrim}, url('${prefs.wallpaper}')`;
+      document.documentElement.style.backgroundSize = 'cover';
+      document.documentElement.style.backgroundPosition = 'center center';
       $('btnClearWallpaper').hidden = false;
     } else {
-      $('bgLayer').style.backgroundImage = '';
+      document.documentElement.style.backgroundImage = '';
+      document.documentElement.style.backgroundSize = '';
+      document.documentElement.style.backgroundPosition = '';
       $('btnClearWallpaper').hidden = true;
     }
     $('toggleGradNum').checked = prefs.gradNum !== false;

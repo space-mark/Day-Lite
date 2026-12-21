@@ -63,6 +63,7 @@ body[data-zh-font="kuaile"] {
 }
 
 /* Theme: Obsidian Dark */
+html[data-app-theme="dark"],
 body[data-app-theme="dark"] {
   --bg: #0D0D10;
   --status-bg: #0D0D10;
@@ -89,6 +90,7 @@ body[data-app-theme="dark"] {
 }
 
 /* Theme: Sunset Circuit (inspired by user's lockscreen!) */
+html[data-app-theme="sunset"],
 body[data-app-theme="sunset"] {
   --bg: #F6A23C;
   --status-bg: #FAF8D8;
@@ -114,6 +116,7 @@ body[data-app-theme="sunset"] {
 }
 
 /* Theme: Ocean Sky */
+html[data-app-theme="ocean"],
 body[data-app-theme="ocean"] {
   --bg: #CBE3FA;
   --status-bg: #F0F7FF;
@@ -139,6 +142,7 @@ body[data-app-theme="ocean"] {
 }
 
 /* Theme: Sage Morning */
+html[data-app-theme="sage"],
 body[data-app-theme="sage"] {
   --bg: #DCE9E2;
   --status-bg: #F4F9F5;
@@ -164,6 +168,7 @@ body[data-app-theme="sage"] {
 }
 
 /* Theme: Aurora Dusk */
+html[data-app-theme="aurora"],
 body[data-app-theme="aurora"] {
   --bg: #11132A;
   --status-bg: #141736;
@@ -225,49 +230,50 @@ body.has-wallpaper[data-app-theme="aurora"] {
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html {
   margin: 0;
   padding: 0;
+  width: 100%;
   min-height: 100%;
-  background: var(--bottom-bg, var(--bg));
+  min-height: 100vh;
+  min-height: 100lvh;
+  background-color: var(--bottom-bg, var(--bg));
+  background-image: var(--bg-grad);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 100% 100%;
+  overscroll-behavior: none;
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html {
+    min-height: 100vh;
+    min-height: 100lvh;
+    height: 100lvh;
+  }
+}
+
+html.has-wallpaper {
+  background-size: cover;
+  background-position: center center;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background: transparent !important;
   color: var(--text);
   font-family: var(--zh-font);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
 }
 
-.bg-layer {
-  position: fixed;
-  top: -100px;
-  right: 0;
-  bottom: -100px;
-  left: 0;
-  z-index: 0;
-  background: var(--bg-grad);
-  background-size: cover;
-  background-position: center;
-  transition: background 0.35s ease;
-}
-
+/* Painted directly on <html> so iOS standalone PWA never clips behind the home indicator */
+.bg-layer,
 .bg-scrim {
-  position: fixed;
-  top: -100px;
-  right: 0;
-  bottom: -100px;
-  left: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: transparent;
-  transition: background 0.3s ease;
-}
-
-body.has-wallpaper .bg-scrim {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(0, 0, 0, 0.18) 100%);
-}
-
-body.has-wallpaper[data-app-theme="dark"] .bg-scrim,
-body.has-wallpaper[data-app-theme="aurora"] .bg-scrim {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.38) 100%);
+  display: none !important;
 }
 
 button, input, select, textarea {
