@@ -1490,16 +1490,41 @@
     }
   }
 
-  function generateScriptableCode(ev) {
+  function compressDataUrlForWidget(dataUrl, size) {
+    return new Promise((resolve) => {
+      if (!dataUrl) return resolve('');
+      const img = new Image();
+      img.onload = () => {
+        const tw = size === 'medium' ? 660 : 360;
+        const th = size === 'medium' ? 306 : 360;
+        const canvas = document.createElement('canvas');
+        canvas.width = tw;
+        canvas.height = th;
+        const ctx = canvas.getContext('2d');
+        const ratio = Math.max(tw / img.width, th / img.height);
+        const nw = img.width * ratio;
+        const nh = img.height * ratio;
+        ctx.drawImage(img, (tw - nw) / 2, (th - nh) / 2, nw, nh);
+        const out = canvas.toDataURL('image/jpeg', 0.72);
+        resolve(out.split(',')[1] || '');
+      };
+      img.onerror = () => resolve('');
+      img.src = dataUrl;
+    });
+  }
+
+  let widgetBgBase64Cache = '';
+
+  function generateScriptableCode(ev, bgBase64 = '') {
     const info = computeEvent(ev);
     const wc = resolveWidgetColors(ev);
     const size = widgetPrefs.size;
     const presentCall = size === 'medium' ? 'w.presentMedium()' : 'w.presentSmall()';
-    const bgFileKey = `day-lite-bg-${ev.id}.jpg`;
+    const embedBg = widgetPrefs.style === 'custom' && Boolean(widgetPrefs.bgImage) ? bgBase64 : '';
 
     return `// day lite · iOS 桌面小组件 (Scriptable · ${size === 'medium' ? '中号 4×2' : '小号 2×2'})
-// 💡 可在桌面长按小组件 -> 编辑 -> Parameter 填入「标题|YYYY-MM-DD」免改代码换内容
-// 💡 直接在 Scriptable 里点运行本脚本，可弹出菜单「从相册更换背景图 / 清除背景图」
+// ✨ 已内嵌你在 day lite 里选好的背景图与配色，粘贴直接运行即可！
+// 💡 长按桌面小组件 -> 编辑 -> Parameter 填入「标题|YYYY-MM-DD」可免改代码换内容
 
 let TITLE = ${JSON.stringify(ev.title)};
 let TARGET = ${JSON.stringify(formatISO(info.targetDate))};
@@ -1509,19 +1534,15 @@ const COLOR_A = ${JSON.stringify(wc.colorA)};
 const COLOR_B = ${JSON.stringify(wc.colorB)};
 const INK_HEX = ${JSON.stringify(wc.ink)};
 const BG_DIM = ${JSON.stringify(Number(widgetPrefs.dim.toFixed(2)))};
-const BG_FILE = ${JSON.stringify(bgFileKey)};
+const BG_BASE64 = ${JSON.stringify(embedBg)};
 
-// 支持桌面小组件 Parameter 快速覆盖
 if (args.widgetParameter) {
   const parts = args.widgetParameter.split('|').map(s => s.trim());
   if (parts[0]) TITLE = parts[0];
   if (parts[1] && /^\\d{4}-\\d{1,2}-\\d{1,2}$/.test(parts[1])) TARGET = parts[1];
 }
 
-const fm = FileManager.local();
-const bgPath = fm.joinPath(fm.documentsDirectory(), BG_FILE);
-
-async function buildWidget() {
+function buildWidget() {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const [y, m, d] = TARGET.split('-').map(Number);
@@ -1537,12 +1558,14 @@ async function buildWidget() {
   const w = new ListWidget();
   w.setPadding(16, 16, 16, 16);
 
-  if (fm.fileExists(bgPath)) {
-    w.backgroundImage = fm.readImage(bgPath);
-    const ov = new LinearGradient();
-    ov.colors = [new Color('#000000', BG_DIM * 0.65), new Color('#000000', Math.min(0.88, BG_DIM * 1.15))];
-    ov.locations = [0, 1];
-    w.backgroundGradient = ov;
+  if (BG_BASE64) {
+    w.backgroundImage = Image.fromData(Data.fromBase64String(BG_BASE64));
+    if (BG_DIM > 0) {
+      const ov = new LinearGradient();
+      ov.colors = [new Color('#000000', BG_DIM * 0.65), new Color('#000000', Math.min(0.88, BG_DIM * 1.15))];
+      ov.locations = [0, 1];
+      w.backgroundGradient = ov;
+    }
   } else {
     const grad = new LinearGradient();
     grad.colors = [new Color(COLOR_A), new Color(COLOR_B)];
@@ -1576,45 +1599,30 @@ async function buildWidget() {
   return w;
 }
 
+const w = buildWidget();
 if (config.runsInWidget) {
-  const w = await buildWidget();
   Script.setWidget(w);
-  Script.complete();
 } else {
-  const alert = new Alert();
-  alert.title = 'day lite 小组件';
-  alert.message = '你可以预览效果，或直接更换/清除相册背景图';
-  alert.addAction('预览小组件');
-  alert.addAction('从相册更换背景图');
-  if (fm.fileExists(bgPath)) alert.addDestructiveAction('清除背景图');
-  alert.addCancelAction('取消');
-  const idx = await alert.presentSheet();
-  if (idx === 0) {
-    const w = await buildWidget();
-    await ${presentCall};
-  } else if (idx === 1) {
-    const img = await Photos.fromLibrary();
-    fm.writeImage(bgPath, img);
-    const w = await buildWidget();
-    await ${presentCall};
-  } else if (idx === 2 && fm.fileExists(bgPath)) {
-    fm.remove(bgPath);
-    const w = await buildWidget();
-    await ${presentCall};
-  }
-  Script.complete();
-}`;
+  ${presentCall};
+}
+Script.complete();`;
   }
 
   function openWidgetModal() {
     if (!state.events.length) return showToast('请先添加一个日子');
     const sel = $('widgetEventSelect');
     sel.innerHTML = state.events.map((e) => `<option value="${e.id}">${escapeHtml(e.title)}</option>`).join('');
-    const update = () => {
+    const update = async () => {
       const ev = state.events.find((e) => e.id === sel.value) || state.events[0];
       renderWidgetPreview(ev);
-      $('widgetCodeOutput').value = generateScriptableCode(ev);
+      if (widgetPrefs.style === 'custom' && widgetPrefs.bgImage) {
+        widgetBgBase64Cache = await compressDataUrlForWidget(widgetPrefs.bgImage, widgetPrefs.size);
+      } else {
+        widgetBgBase64Cache = '';
+      }
+      $('widgetCodeOutput').value = generateScriptableCode(ev, widgetBgBase64Cache);
     };
+    window.__refreshWidgetCode = update;
     document.querySelectorAll('#widgetSizeSeg button').forEach((b) => {
       b.classList.toggle('active', b.dataset.wsize === widgetPrefs.size);
       b.onclick = () => {
@@ -2190,14 +2198,10 @@ if (config.runsInWidget) {
       try {
         const src = await readFileAsDataUrl(f);
         const isMed = widgetPrefs.size === 'medium';
-        openCropper(src, isMed ? 2.15 : 1, (cropped) => {
+        openCropper(src, isMed ? 2.15 : 1, async (cropped) => {
           widgetPrefs.bgImage = cropped;
-          const ev = state.events.find((x) => x.id === $('widgetEventSelect').value) || state.events[0];
-          if (ev) {
-            renderWidgetPreview(ev);
-            $('widgetCodeOutput').value = generateScriptableCode(ev);
-          }
-          showToast('小组件背景图已更新');
+          if (window.__refreshWidgetCode) await window.__refreshWidgetCode();
+          showToast('小组件背景图已内嵌，复制代码即可用');
         }, { locked: true, title: isMed ? '裁剪中号小组件背景' : '裁剪小号小组件背景' });
       } catch (_) {
         showToast('图片读取失败');
@@ -2282,7 +2286,18 @@ if (config.runsInWidget) {
     $('btnResetDemo').addEventListener('click', () => {
       if (confirm('恢复示例数据会覆盖当前列表，确定吗？')) { state.events = getDefaultEvents(); ensureEventCategoriesPresent(); saveEvents(); renderCategories(); renderHome(); closeModal('shareModal'); showToast('已恢复示例'); }
     });
-    $('btnCopyWidgetCode').addEventListener('click', () => copyText($('widgetCodeOutput').value, '代码已复制，去 Scriptable 粘贴即可'));
+    $('btnCopyWidgetCode').addEventListener('click', async () => {
+      const ev = state.events.find((x) => x.id === $('widgetEventSelect').value) || state.events[0];
+      if (!ev) return;
+      let b64 = '';
+      if (widgetPrefs.style === 'custom' && widgetPrefs.bgImage) {
+        b64 = await compressDataUrlForWidget(widgetPrefs.bgImage, widgetPrefs.size);
+        widgetBgBase64Cache = b64;
+      }
+      const code = generateScriptableCode(ev, b64);
+      $('widgetCodeOutput').value = code;
+      copyText(code, b64 ? '已复制（已内嵌背景图），贴进 Scriptable 直接运行即可' : '代码已复制，贴进 Scriptable 直接运行即可');
+    });
   }
 
   appearance = loadAppearance();
